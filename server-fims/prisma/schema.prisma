@@ -1,0 +1,401 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FACULTY
+  STAFF
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+}
+
+enum NatureOfAssociation {
+  REGULAR
+  CONTRACT
+  VISITING
+  ADJUNCT
+}
+
+enum FacultyStatus {
+  ACTIVE
+  RETIRED
+  RESIGNED
+  ON_LEAVE
+}
+
+enum ExperienceType {
+  INDUSTRY
+  ACADEMIC
+  RESEARCH
+}
+
+enum PublicationType {
+  JOURNAL
+  CONFERENCE
+  BOOK_CHAPTER
+  BOOK
+  PATENT
+}
+
+enum ProjectRole {
+  PI
+  CO_PI
+  INVESTIGATOR
+}
+
+enum PatentStatus {
+  FILED
+  PUBLISHED
+  GRANTED
+  ABANDONED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  systemUID String   @unique
+  email     String   @unique
+  password  String
+  role      Role
+  groups    String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  faculty   FacultyProfile?
+  staff     StaffProfile?
+}
+
+model FacultyProfile {
+  id                      String              @id @default(cuid())
+  userId                  String              @unique
+  user                    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Identity
+  employeeId              String              @unique
+  firstName               String
+  middleName              String?
+  lastName                String
+  spouseName              String?
+  motherName              String?
+  photoUrl                String?
+  gender                  Gender
+  caste                   String?
+  maritalStatus           MaritalStatus?
+  bloodGroup              BloodGroup?
+  dob                     DateTime
+
+  // Contact
+  phoneNo                 String
+  intercomNo              String?
+  universityEmail         String
+  gmail                   String?
+  generalAddress          String?
+  presentAddress          String?
+  permanentAddress        String?
+
+  // Professional IDs
+  misNo                   String?
+  aicteId                 String?
+  dteId                   String?
+  gpfNpsNo                String?
+
+  // Documents
+  aadharNo                String?
+  aadharUrl               String?
+  panNo                   String?
+  panUrl                  String?
+  epicNo                  String?
+  passportNo              String?
+
+  // Academic & Work
+  department              String
+  designation             String
+  areaOfSpecialization    String?
+  highestQualification    String?
+  highestQualYear         Int?
+  dateOfJoiningInitial    DateTime?
+  dateOfJoiningCOEP       DateTime?
+  retirementDate          DateTime?
+  promotionDate           DateTime?
+  payScale                String?
+  status                  FacultyStatus       @default(ACTIVE)
+
+  // Association
+  apaarId                 String?
+  designationAtJoining    String?
+  professorDesignDate     DateTime?
+  natureOfAssociation     NatureOfAssociation?
+  contractType            String?
+  currentlyAssociated     Boolean             @default(true)
+  dateOfLeaving           DateTime?
+
+  // Relations
+  qualifications          Qualification[]
+  experiences             Experience[]
+  publications            Publication[]
+  projects                Project[]
+  patents                 Patent[]
+  events                  FacultyEvent[]
+  thesisSupervisions      ThesisSupervision[]
+  memberships             Membership[]
+  awards                  Award[]
+
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+}
+
+model Qualification {
+  id              String         @id @default(cuid())
+  facultyId       String
+  faculty         FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  degree          String
+  university      String
+  yearOfPassing   Int
+  specialization  String?
+  proofUrl        String?
+
+  createdAt       DateTime       @default(now())
+}
+
+model Experience {
+  id            String         @id @default(cuid())
+  facultyId     String
+  faculty       FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  organization  String
+  designation   String
+  startDate     DateTime
+  endDate       DateTime?
+  type          ExperienceType
+
+  createdAt     DateTime       @default(now())
+}
+
+model Publication {
+  id              String          @id @default(cuid())
+  facultyId       String
+  faculty         FacultyProfile  @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  academicYear    String
+  facultyNames    String[]
+  title           String
+  publicationName String
+  publicationType PublicationType
+  indexing        String?         // SCI, SCOPUS, etc.
+  quartile        String?
+  impactFactor    Float?
+  hIndex          Int?
+  i10Index        Int?
+  issn            String?
+  volume          String?
+  issue           String?
+  year            Int
+  pages           String?
+  doi             String?
+  link            String?
+  apaCitation     String?
+  mlaCitation     String?
+  dateOfPublication DateTime?
+  coAuthors       String[]
+  sponsoredBy     String?
+  proofUrl        String?
+
+  createdAt       DateTime        @default(now())
+}
+
+model Project {
+  id             String         @id @default(cuid())
+  facultyId      String
+  faculty        FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  title          String
+  role           ProjectRole
+  status         String
+  fundingAgency  String
+  amount         Float?
+  durationMonths Int?
+  donorContact   String?
+  letterDetails  String?
+  installments   Json?          // Array of {date, amount}
+  documentUrls   String[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Patent {
+  id            String         @id @default(cuid())
+  facultyId     String
+  faculty       FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  type          String
+  title         String
+  department    String
+  facultyPI     String
+  agency        String?
+  regType       String?
+  appNo         String?
+  fileDate      DateTime?
+  publishDate   DateTime?
+  grantDate     DateTime?
+  status        PatentStatus
+  refLink       String?
+
+  createdAt     DateTime       @default(now())
+}
+
+model FacultyEvent {
+  id          String         @id @default(cuid())
+  facultyId   String
+  faculty     FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  name        String
+  type        String         // FDP, Workshop, Seminar, Conference
+  organizer   String
+  startDate   DateTime
+  endDate     DateTime
+  durationDays Int?
+
+  createdAt   DateTime       @default(now())
+}
+
+model ThesisSupervision {
+  id          String         @id @default(cuid())
+  facultyId   String
+  faculty     FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  studentName String
+  program     String
+  status      String         // Ongoing, Completed, Submitted
+  year        Int
+
+  createdAt   DateTime       @default(now())
+}
+
+model Membership {
+  id           String         @id @default(cuid())
+  facultyId    String
+  faculty      FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  societyName  String
+  membershipId String?
+  type         String?
+  grade        String?
+
+  createdAt    DateTime       @default(now())
+}
+
+model Award {
+  id          String         @id @default(cuid())
+  facultyId   String
+  faculty     FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  title       String
+  agency      String
+  year        Int
+  description String?
+
+  createdAt   DateTime       @default(now())
+}
+
+// ─── Non-Teaching Staff Profile ───────────────────────────────────────────────
+enum StaffCategory {
+  ADMINISTRATIVE
+  TECHNICAL
+  LIBRARY
+  ACCOUNTS
+  SECURITY
+  HOUSEKEEPING
+  OTHER
+}
+
+enum StaffStatus {
+  ACTIVE
+  RETIRED
+  RESIGNED
+  ON_LEAVE
+}
+
+model StaffProfile {
+  id                   String        @id @default(cuid())
+  userId               String        @unique
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Identity
+  employeeId           String        @unique
+  firstName            String
+  middleName           String?
+  lastName             String
+  photoUrl             String?
+  gender               Gender
+  dob                  DateTime
+  bloodGroup           BloodGroup?
+  caste                String?
+  maritalStatus        MaritalStatus?
+
+  // Contact
+  phoneNo              String
+  alternatePhoneNo     String?
+  universityEmail      String
+  personalEmail        String?
+  presentAddress       String?
+  permanentAddress     String?
+
+  // Professional
+  department           String
+  designation          String
+  category             StaffCategory @default(ADMINISTRATIVE)
+  dateOfJoining        DateTime?
+  retirementDate       DateTime?
+  payScale             String?
+  status               StaffStatus   @default(ACTIVE)
+  natureOfAppointment  String?       // Regular, Contract, Temp, etc.
+
+  // Qualification
+  highestQualification String?
+  highestQualYear      Int?
+
+  // Documents
+  aadharNo             String?
+  aadharUrl            String?
+  panNo                String?
+  panUrl               String?
+  epicNo               String?
+
+  // Professional IDs
+  misNo                String?
+  gpfNpsNo             String?
+  pfNo                 String?       // Provident Fund Number
+  esicNo               String?       // ESIC Number
+
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}

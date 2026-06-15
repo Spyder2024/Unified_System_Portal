@@ -1,0 +1,34 @@
+{
+  "name": "unified-sis-fims",
+  "version": "1.0.0",
+  "description": "Unified Student & Faculty Information Management System",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd client && npm install && cd ../server-sis && npm install && cd ../server-fims && npm install && cd ../server-nfs && npm install && pip install -r server-admin/requirements.txt",
+    "dev": "concurrently -n \"CLIENT,SIS,FIMS,NFS,ADMIN\" -c \"cyan,blue,green,magenta,yellow\" \"npm run dev --prefix client\" \"npm run dev --prefix server-sis\" \"npm run dev --prefix server-fims\" \"npm run dev --prefix server-nfs\" \"npm run dev:admin\"",
+    "dev:admin": "cd server-admin && uvicorn main:app --reload --port 4004",
+    "dev:client": "npm run dev --prefix client",
+    "dev:sis":    "npm run dev --prefix server-sis",
+    "dev:fims":   "npm run dev --prefix server-fims",
+    "dev:nfs":    "npm run dev --prefix server-nfs",
+    "db:setup:sis": "cd server-sis && npx prisma generate && npx prisma migrate dev --name init",
+    "db:setup:fims": "cd server-fims && npx prisma generate && npx prisma migrate dev --name init",
+    "db:setup": "npm run db:setup:sis && npm run db:setup:fims && npm run db:setup:nfs",
+    "db:setup:nfs": "cd server-nfs && npx prisma generate && npx prisma migrate dev --name init",
+    "db:seed:sis": "cd server-sis && npx prisma db seed",
+    "db:seed:fims": "cd server-fims && npx prisma db seed",
+    "db:seed:nfs": "cd server-nfs && npx prisma db seed",
+    "db:seed": "npm run db:seed:sis && npm run db:seed:fims && npm run db:seed:nfs",
+    "db:push:sis":   "cd server-sis  && npx prisma db push",
+    "db:push:fims":  "cd server-fims && npx prisma db push",
+    "db:push:nfs":   "cd server-nfs  && npx prisma db push",
+    "db:studio:sis":  "cd server-sis  && npx prisma studio",
+    "db:studio:fims": "cd server-fims && npx prisma studio",
+    "db:studio:nfs":  "cd server-nfs  && npx prisma studio",
+    "build": "npm run build --prefix client",
+    "start": "concurrently -n \"SIS,FIMS,NFS\" -c \"blue,green,magenta\" \"npm start --prefix server-sis\" \"npm start --prefix server-fims\" \"npm start --prefix server-nfs\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

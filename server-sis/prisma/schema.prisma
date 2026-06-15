@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum Program {
+  BTECH
+  MTECH
+  PHD
+  DIPLOMA
+  MBA
+}
+
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+  DROPPED
+  SUSPENDED
+}
+
+enum SubjectType {
+  THEORY
+  LAB
+  ELECTIVE
+  PROJECT
+}
+
+enum InternshipType {
+  INTERNSHIP
+  PART_TIME
+  FULL_TIME
+  RESEARCH
+}
+
+model User {
+  id          String   @id @default(cuid())
+  systemUID   String   @unique // e.g., UID-2024-XXXX — hidden from UI
+  email       String   @unique
+  password    String
+  role        Role
+  groups      String[] // auto-assigned group tags
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  student     StudentProfile?
+}
+
+model StudentProfile {
+  id                     String        @id @default(cuid())
+  userId                 String        @unique
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Identity
+  rollNo                 String        @unique
+  firstName              String
+  middleName             String?
+  lastName               String
+  photoUrl               String?
+  gender                 Gender
+  dob                    DateTime
+  bloodGroup             BloodGroup?
+  caste                  String?
+
+  // Contact
+  contactNo              String
+  parentContactNo        String
+  personalEmail          String
+  address                String
+  permanentAddress       String?
+
+  // Academic
+  department             String
+  program                Program
+  admissionYear          Int
+  expectedGraduationYear Int
+  status                 StudentStatus @default(ACTIVE)
+
+  // Documents
+  aadharNo               String?
+  aadharUrl              String?
+
+  // Relations
+  semesters              Semester[]
+  currentCourses         CurrentCourse[]
+  internships            Internship[]
+
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+}
+
+model Semester {
+  id            String         @id @default(cuid())
+  studentId     String
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  semesterNo    Int
+  academicYear  String         // e.g., "2023-24"
+  sgpa          Float?
+  cgpa          Float?
+  totalCredits  Int            @default(0)
+  earnedCredits Int            @default(0)
+  backlogs      Int            @default(0)
+
+  subjects      SubjectGrade[]
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([studentId, semesterNo])
+}
+
+model SubjectGrade {
+  id            String   @id @default(cuid())
+  semesterId    String
+  semester      Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  subjectCode   String
+  subjectName   String
+  credits       Float
+  gradeObtained String   // e.g., "AA", "AB", "BB", "BC", "CC", "CD", "DD", "FF"
+  gradePoints   Float
+
+  createdAt     DateTime @default(now())
+}
+
+model CurrentCourse {
+  id           String         @id @default(cuid())
+  studentId    String
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  subjectCode  String
+  subjectName  String
+  credits      Float
+  instructor   String
+  type         SubjectType
+
+  createdAt    DateTime       @default(now())
+}
+
+model Internship {
+  id               String         @id @default(cuid())
+  studentId        String
+  student          StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  companyName      String
+  role             String
+  type             InternshipType
+  location         String
+  startDate        DateTime
+  endDate          DateTime?
+  stipend          Float?
+  description      String?
+  offerLetterUrl   String?
+  certificateUrl   String?
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}

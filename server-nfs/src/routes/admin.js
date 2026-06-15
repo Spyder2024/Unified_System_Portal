@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { requireAdmin } from '../middleware/auth.js';
+import { listStaff, getStats, updateStatus, deleteStaff } from '../controllers/adminController.js';
+const router = Router();
+router.use(requireAdmin);
+router.get('/stats', getStats);
+router.get('/staff', listStaff);
+router.patch('/staff/:id/status', updateStatus);
+router.delete('/staff/:id', deleteStaff);
+export default router;
